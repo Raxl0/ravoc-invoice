@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="發票掃描">
+  <meta name="theme-color" content="#1a1714">
+  <title>發票掃描助理 · RAVOC</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #1a1714;
+      --bg2: #221f1b;
+      --bg3: #2c2825;
+      --border: #3d3830;
+      --text: #e8e0d4;
+      --text2: #a89e8e;
+      --text3: #6b6157;
+      --accent: #c4a882;
+      --accent2: #8b6f4e;
+      --success: #7a9e7e;
+      --error: #c47a6a;
+      --radius: 4px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Serif TC', serif;
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── HEADER ── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      color: var(--text);
+    }
+
+    .settings-btn {
+      background: none;
+      border: none;
+      color: var(--text3);
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px;
+      transition: color 0.2s;
+    }
+    .settings-btn:hover { color: var(--accent); }
+
+    /* ── MAIN ── */
+    main {
+      flex: 1;
+      padding: 24px 20px;
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ── SCREENS ── */
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    /* ── UPLOAD ZONE ── */
+    .upload-zone {
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: var(--bg2);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .upload-zone::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(196,168,130,0.05) 0%, transparent 70%);
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent2);
+      background: var(--bg3);
+    }
+
+    .upload-icon {
+      font-size: 40px;
+      margin-bottom: 16px;
+      opacity: 0.6;
+    }
+
+    .upload-text {
+      font-size: 15px;
+      color: var(--text2);
+      margin-bottom: 8px;
+      font-weight: 300;
+    }
+
+    .upload-sub {
+      font-size: 12px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.05em;
+    }
+
+    #file-input { display: none; }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+      color: var(--text3);
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.1em;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: var(--radius);
+      font-family: 'Noto Serif TC', serif;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--bg);
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #d4b892; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text2);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent2); color: var(--text); }
+
+    .btn-camera {
+      background: var(--bg2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .btn-camera:hover { border-color: var(--accent); }
+
+    /* ── PREVIEW ── */
+    .preview-wrap {
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+    }
+
+    .preview-wrap img {
+      width: 100%;
+      max-height: 260px;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* ── PROCESSING ── */
+    .processing-wrap {
+      text-align: center;
+      padding: 48px 24px;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .processing-text {
+      font-size: 14px;
+      color: var(--text2);
+      font-weight: 300;
+    }
+
+    .processing-sub {
+      font-size: 11px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      margin-top: 8px;
+    }
+
+    /* ── FORM ── */
+    .section-label {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      margin-top: 24px;
+    }
+
+    .field-group {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .field:last-child { border-bottom: none; }
+
+    .field-label {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      margin-bottom: 6px;
+    }
+
+    .field input, .field select, .field textarea {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--text);
+      font-family: 'Noto Serif TC', serif;
+      font-size: 14px;
+      font-weight: 300;
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    .field select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b6157' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0 center;
+      padding-right: 16px;
+    }
+
+    .field select option {
+      background: var(--bg2);
+      color: var(--text);
+    }
+
+    .field textarea {
+      resize: none;
+      min-height: 60px;
+    }
+
+    /* ── STATUS INDICATORS ── */
+    .confidence-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-family: 'DM Mono', monospace;
+      padding: 2px 6px;
+      border-radius: 2px;
+      margin-bottom: 4px;
+    }
+    .confidence-high { background: rgba(122,158,126,0.15); color: var(--success); }
+    .confidence-low { background: rgba(196,122,106,0.15); color: var(--error); }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 12px 20px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 300;
+      white-space: nowrap;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 999;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.error { border-color: var(--error); color: var(--error); }
+
+    /* ── SETTINGS PANEL ── */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 200;
+      backdrop-filter: blur(4px);
+    }
+    .overlay.active { display: block; }
+
+    .panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg2);
+      border-top: 1px solid var(--border);
+      border-radius: 12px 12px 0 0;
+      padding: 24px 20px 40px;
+      z-index: 201;
+      transform: translateY(100%);
+      transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+      max-width: 480px;
+      margin: 0 auto;
+    }
+    .panel.active { transform: translateY(0); }
+
+    .panel-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin: 0 auto 24px;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      letter-spacing: 0.1em;
+      color: var(--text2);
+      margin-bottom: 20px;
+      font-family: 'DM Mono', monospace;
+    }
+
+    .setting-field {
+      margin-bottom: 16px;
+    }
+
+    .setting-label {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .setting-input {
+      width: 100%;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 12px;
+      outline: none;
+    }
+    .setting-input:focus { border-color: var(--accent2); }
+
+    /* ── RESULT ACTIONS ── */
+    .action-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 24px;
+      padding-bottom: 40px;
+    }
+    .action-row .btn { flex: 1; }
+
+    /* ── SUCCESS SCREEN ── */
+    .success-wrap {
+      text-align: center;
+      padding: 60px 24px;
+    }
+
+    .success-icon {
+      font-size: 48px;
+      margin-bottom: 20px;
+    }
+
+    .success-title {
+      font-size: 18px;
+      font-weight: 300;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .success-sub {
+      font-size: 12px;
+      color: var(--text3);
+      font-family: 'DM Mono', monospace;
+      margin-bottom: 32px;
+    }
+
+    /* ── CONFIG WARNING ── */
+    .config-warning {
+      background: rgba(196,122,106,0.1);
+      border: 1px solid rgba(196,122,106,0.3);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 12px;
+      color: var(--error);
+      font-family: 'DM Mono', monospace;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .config-warning.show { display: block; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="logo">RAVOC</span>
+  <span class="title">發票掃描助理</span>
+  <button class="settings-btn" onclick="openSettings()">⚙</button>
+</header>
+
+<main>
+
+  <!-- ── SCREEN 1: UPLOAD ── -->
+  <div class="screen active" id="screen-upload">
+    <div class="config-warning" id="config-warning">
+      ⚠ 請先點右上角設定，填入 API Key 與 Notion Token
+    </div>
+
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+      <div class="upload-icon">🧾</div>
+      <div class="upload-text">點擊上傳發票圖片</div>
+      <div class="upload-sub">JPG · PNG · HEIC</div>
+    </div>
+
+    <input type="file" id="file-input" accept="image/*" onchange="handleFile(this)">
+
+    <div class="divider">或</div>
+
+    <button class="btn btn-camera" onclick="openCamera()">
+      <span>📷</span> 拍照
+    </button>
+    <input type="file" id="camera-input" accept="image/*" capture="environment" onchange="handleFile(this)" style="display:none">
+  </div>
+
+  <!-- ── SCREEN 2: PROCESSING ── -->
+  <div class="screen" id="screen-processing">
+    <div class="processing-wrap">
+      <div class="spinner"></div>
+      <div class="processing-text">AI 辨識發票中</div>
+      <div class="processing-sub" id="processing-step">傳送圖片至 Claude Vision...</div>
+    </div>
+  </div>
+
+  <!-- ── SCREEN 3: RESULT ── -->
+  <div class="screen" id="screen-result">
+    <div class="preview-wrap" id="preview-wrap"></div>
+
+    <div class="section-label">辨識結果 · 可直接修改</div>
+
+    <div class="field-group">
+      <div class="field">
+        <span class="field-label">交易項目 *</span>
+        <input type="text" id="f-item" placeholder="購買商品或服務名稱">
+      </div>
+      <div class="field">
+        <span class="field-label">廠商 *</span>
+        <input type="text" id="f-vendor" placeholder="發票開立廠商">
+      </div>
+      <div class="field">
+        <span class="field-label">交易金額 (NT$) *</span>
+        <input type="number" id="f-amount" placeholder="0">
+      </div>
+      <div class="field">
+        <span class="field-label">日期 *</span>
+        <input type="date" id="f-date">
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <span class="field-label">憑證編號</span>
+        <input type="text" id="f-invoice-no" placeholder="AB-12345678">
+      </div>
+      <div class="field">
+        <span class="field-label">憑證類型</span>
+        <select id="f-invoice-type">
+          <option value="發票">發票</option>
+          <option value="收據">收據</option>
+          <option value="匯款證明">匯款證明</option>
+          <option value="收支明細">收支明細</option>
+          <option value="無憑證">無憑證</option>
+          <option value="農民收據">農民收據</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="field-label">收付方式</span>
+        <select id="f-payment">
+          <option value="信用卡">信用卡</option>
+          <option value="現金">現金</option>
+          <option value="匯款">匯款</option>
+          <option value="平台代付">平台代付</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <span class="field-label">分類</span>
+        <select id="f-category">
+          <option value="材料耗材">材料耗材</option>
+          <option value="設備器材">設備器材</option>
+          <option value="軟體服務">軟體服務</option>
+          <option value="工具訂閱">工具訂閱</option>
+          <option value="印刷輸出">印刷輸出</option>
+          <option value="設計製作">設計製作</option>
+          <option value="行政營運">行政營運</option>
+          <option value="場地租借">場地租借</option>
+          <option value="運費包裝">運費包裝</option>
+          <option value="行銷投放">行銷投放</option>
+          <option value="外包協作">外包協作</option>
+          <option value="通勤停車">通勤停車</option>
+          <option value="道具採購">道具採購</option>
+          <option value="授權素材">授權素材</option>
+          <option value="音樂音效">音樂音效</option>
+          <option value="包裝設計">包裝設計</option>
+          <option value="打樣製版">打樣製版</option>
+          <option value="剪輯後置">剪輯後置</option>
+          <option value="攝影拍攝">攝影拍攝</option>
+          <option value="內容製作">內容製作</option>
+          <option value="平台抽成">平台抽成</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="field-label">專案名稱</span>
+        <select id="f-project">
+          <option value="">無</option>
+          <option value="公司支出">公司支出</option>
+          <option value="ATT4FUN-年節檔期">ATT4FUN-年節檔期</option>
+          <option value="ATT4FUN-應援之光">ATT4FUN-應援之光</option>
+          <option value="忠泰旭美-年節佈置">忠泰旭美-年節佈置</option>
+          <option value="忠泰本質-年節佈置">忠泰本質-年節佈置</option>
+          <option value="明日綻">明日綻</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <span class="field-label">稅務標記</span>
+        <select id="f-tax">
+          <option value="發票">發票</option>
+          <option value="收據">收據</option>
+          <option value="勞務報酬單">勞務報酬單</option>
+          <option value="不需要">不需要</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="field-label">憑證狀態</span>
+        <select id="f-voucher-status">
+          <option value="已收到">已收到</option>
+          <option value="已歸檔">已歸檔</option>
+          <option value="已索取">已索取</option>
+          <option value="未取得">未取得</option>
+          <option value="無憑證">無憑證</option>
+          <option value="共用">共用</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="field-label">款項狀態</span>
+        <select id="f-payment-status">
+          <option value="已支付">已支付</option>
+          <option value="未付款">未付款</option>
+          <option value="已請款">已請款</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field">
+        <span class="field-label">備註</span>
+        <textarea id="f-note" placeholder="選填"></textarea>
+      </div>
+    </div>
+
+    <div class="action-row">
+      <button class="btn btn-secondary" onclick="resetToUpload()">重新掃描</button>
+      <button class="btn btn-primary" id="submit-btn" onclick="submitToNotion()">
+        寫入 Notion
+      </button>
+    </div>
+  </div>
+
+  <!-- ── SCREEN 4: SUCCESS ── -->
+  <div class="screen" id="screen-success">
+    <div class="success-wrap">
+      <div class="success-icon">✓</div>
+      <div class="success-title">已寫入金流日誌</div>
+      <div class="success-sub" id="success-detail"></div>
+      <button class="btn btn-primary" onclick="resetToUpload()" style="margin-top: 0">繼續掃描</button>
+    </div>
+  </div>
+
+</main>
+
+<!-- SETTINGS PANEL -->
+<div class="overlay" id="overlay" onclick="closeSettings()"></div>
+<div class="panel" id="settings-panel">
+  <div class="panel-handle"></div>
+  <div class="panel-title">SETTINGS</div>
+
+  <div class="setting-field">
+    <label class="setting-label">Claude API Key</label>
+    <input type="password" class="setting-input" id="s-claude-key" placeholder="sk-ant-api...">
+  </div>
+
+  <div class="setting-field">
+    <label class="setting-label">Notion Integration Token</label>
+    <input type="password" class="setting-input" id="s-notion-token" placeholder="secret_...">
+  </div>
+
+  <div class="setting-field">
+    <label class="setting-label">Notion 資料庫 ID</label>
+    <input type="text" class="setting-input" id="s-notion-db" placeholder="1738f211ce1f83f0..." value="1738f211ce1f83f0837f8185d04c22b0">
+  </div>
+
+  <button class="btn btn-primary" onclick="saveSettings()" style="margin-top: 8px">儲存設定</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── STATE ──
+  let currentImageBase64 = null;
+  let currentImageType = 'image/jpeg';
+
+  // ── INIT ──
+  document.addEventListener('DOMContentLoaded', () => {
+    loadSettings();
+    checkConfig();
+    setupDragDrop();
+  });
+
+  // ── SETTINGS ──
+  function loadSettings() {
+    const s = JSON.parse(localStorage.getItem('ravoc-invoice-settings') || '{}');
+    if (s.claudeKey) document.getElementById('s-claude-key').value = s.claudeKey;
+    if (s.notionToken) document.getElementById('s-notion-token').value = s.notionToken;
+    if (s.notionDb) document.getElementById('s-notion-db').value = s.notionDb;
+  }
+
+  function saveSettings() {
+    const settings = {
+      claudeKey: document.getElementById('s-claude-key').value.trim(),
+      notionToken: document.getElementById('s-notion-token').value.trim(),
+      notionDb: document.getElementById('s-notion-db').value.trim()
+    };
+    localStorage.setItem('ravoc-invoice-settings', JSON.stringify(settings));
+    closeSettings();
+    checkConfig();
+    showToast('設定已儲存', 'success');
+  }
+
+  function getSettings() {
+    return JSON.parse(localStorage.getItem('ravoc-invoice-settings') || '{}');
+  }
+
+  function checkConfig() {
+    const s = getSettings();
+    const warn = document.getElementById('config-warning');
+    if (!s.claudeKey || !s.notionToken) {
+      warn.classList.add('show');
+    } else {
+      warn.classList.remove('show');
+    }
+  }
+
+  function openSettings() {
+    document.getElementById('overlay').classList.add('active');
+    document.getElementById('settings-panel').classList.add('active');
+  }
+
+  function closeSettings() {
+    document.getElementById('overlay').classList.remove('active');
+    document.getElementById('settings-panel').classList.remove('active');
+  }
+
+  // ── FILE HANDLING ──
+  function setupDragDrop() {
+    const zone = document.getElementById('upload-zone');
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', e => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) processFile(file);
+    });
+  }
+
+  function handleFile(input) {
+    const file = input.files[0];
+    if (!file) return;
+    processFile(file);
+    input.value = '';
+  }
+
+  function openCamera() {
+    document.getElementById('camera-input').click();
+  }
+
+  function processFile(file) {
+    const s = getSettings();
+    if (!s.claudeKey || !s.notionToken) {
+      openSettings();
+      showToast('請先填入 API Key 與 Token', 'error');
+      return;
+    }
+
+    currentImageType = file.type || 'image/jpeg';
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      currentImageBase64 = dataUrl.split(',')[1];
+      showScreen('screen-processing');
+      analyzeInvoice(currentImageBase64, currentImageType);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── CLAUDE API ──
+  async function analyzeInvoice(base64, mediaType) {
+    const s = getSettings();
+    setProcessingStep('傳送圖片至 Claude Vision...');
+
+    const prompt = `你是台灣發票辨識專家。請仔細分析這張發票圖片，提取所有資訊。
+
+請只回傳 JSON，不要有任何其他文字：
+{
+  "交易項目": "主要購買品項或服務（簡短描述）",
+  "廠商": "發票上的賣方公司名稱",
+  "交易金額": 數字（新台幣，不含符號，如果有含稅請填含稅總額）,
+  "日期": "YYYY-MM-DD格式（民國年請轉換為西元年）",
+  "憑證編號": "發票號碼（如AB-12345678格式，沒有則填空字串）",
+  "憑證類型": "發票或收據",
+  "收付方式": "現金或信用卡（從發票判斷，無法判斷預設信用卡）",
+  "分類": "從以下選一個最合適的：材料耗材、設備器材、軟體服務、工具訂閱、印刷輸出、設計製作、行政營運、場地租借、運費包裝、行銷投放、外包協作、通勤停車、道具採購、授權素材、音樂音效、包裝設計、打樣製版、剪輯後置、攝影拍攝、內容製作、平台抽成",
+  "備註": "其他重要資訊（統一編號、品項明細等）"
+}`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': s.claudeKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-calls': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-haiku-4-5-20251001',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+              { type: 'text', text: prompt }
+            ]
+          }]
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || `API 錯誤 ${res.status}`);
+      }
+
+      setProcessingStep('整理辨識結果...');
+      const data = await res.json();
+      const text = data.content[0].text.trim();
+
+      let parsed;
+      try {
+        const clean = text.replace(/```json|```/g, '').trim();
+        parsed = JSON.parse(clean);
+      } catch {
+        throw new Error('無法解析 AI 回傳結果');
+      }
+
+      fillForm(parsed);
+      showPreview(base64, mediaType);
+      showScreen('screen-result');
+
+    } catch (err) {
+      showScreen('screen-upload');
+      showToast('辨識失敗：' + err.message, 'error');
+    }
+  }
+
+  // ── FILL FORM ──
+  function fillForm(data) {
+    setValue('f-item', data['交易項目'] || '');
+    setValue('f-vendor', data['廠商'] || '');
+    setValue('f-amount', data['交易金額'] || '');
+    setValue('f-date', data['日期'] || today());
+    setValue('f-invoice-no', data['憑證編號'] || '');
+    setSelect('f-invoice-type', data['憑證類型'] || '發票');
+    setSelect('f-payment', data['收付方式'] || '信用卡');
+    setSelect('f-category', data['分類'] || '材料耗材');
+    setSelect('f-tax', '發票');
+    setSelect('f-voucher-status', '已收到');
+    setSelect('f-payment-status', '已支付');
+    setValue('f-note', data['備註'] || '');
+  }
+
+  function setValue(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  }
+
+  function setSelect(id, val) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const opt = [...el.options].find(o => o.value === val);
+    if (opt) el.value = val;
+  }
+
+  function today() {
+    return new Date().toISOString().split('T')[0];
+  }
+
+  // ── PREVIEW ──
+  function showPreview(base64, mediaType) {
+    const wrap = document.getElementById('preview-wrap');
+    wrap.innerHTML = `<img src="data:${mediaType};base64,${base64}" alt="發票預覽">`;
+  }
+
+  // ── NOTION API ──
+  async function submitToNotion() {
+    const s = getSettings();
+    const btn = document.getElementById('submit-btn');
+
+    const item = document.getElementById('f-item').value.trim();
+    const amount = document.getElementById('f-amount').value;
+    const date = document.getElementById('f-date').value;
+
+    if (!item || !amount || !date) {
+      showToast('請填寫交易項目、金額與日期', 'error');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = '寫入中...';
+
+    const project = document.getElementById('f-project').value;
+
+    const properties = {
+      '交易項目': { title: [{ text: { content: item } }] },
+      '交易金額': { number: parseFloat(amount) },
+      '廠商': { rich_text: [{ text: { content: document.getElementById('f-vendor').value } }] },
+      '日期': { date: { start: date } },
+      '憑證編號': { rich_text: [{ text: { content: document.getElementById('f-invoice-no').value } }] },
+      '憑證類型': { select: { name: document.getElementById('f-invoice-type').value } },
+      '收付方式': { select: { name: document.getElementById('f-payment').value } },
+      '分類': { select: { name: document.getElementById('f-category').value } },
+      '稅務標記': { select: { name: document.getElementById('f-tax').value } },
+      '憑證狀態': { select: { name: document.getElementById('f-voucher-status').value } },
+      '款項狀態': { status: { name: document.getElementById('f-payment-status').value } },
+      '備註': { rich_text: [{ text: { content: document.getElementById('f-note').value } }] }
+    };
+
+    if (project) {
+      properties['專案名稱'] = { select: { name: project } };
+    }
+
+    try {
+      const res = await fetch('https://api.notion.com/v1/pages', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${s.notionToken}`,
+          'Content-Type': 'application/json',
+          'Notion-Version': '2022-06-28'
+        },
+        body: JSON.stringify({
+          parent: { database_id: s.notionDb },
+          properties
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || `Notion 錯誤 ${res.status}`);
+      }
+
+      document.getElementById('success-detail').textContent =
+        `${item} · NT$${parseInt(amount).toLocaleString()} · ${date}`;
+      showScreen('screen-success');
+
+    } catch (err) {
+      showToast('寫入失敗：' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '寫入 Notion';
+    }
+  }
+
+  // ── UTILS ──
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  function setProcessingStep(text) {
+    document.getElementById('processing-step').textContent = text;
+  }
+
+  function resetToUpload() {
+    currentImageBase64 = null;
+    document.getElementById('preview-wrap').innerHTML = '';
+    showScreen('screen-upload');
+  }
+
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+</script>
+</body>
+</html>
